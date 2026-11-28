@@ -21,6 +21,7 @@ sqlx = { version = "0.9", default-features = false, features = [
     "runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "time",
 ] }
 async-trait = "0.1"
+chrono = "0.4.45"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

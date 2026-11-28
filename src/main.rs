@@ -1,6 +1,8 @@
 mod config;
+mod domain;
 mod error;
 mod holds;
+mod service;
 mod store;
 
 use axum::{
@@ -8,11 +10,18 @@ use axum::{
     http::{HeaderValue, Method, header},
     routing::{get, post},
 };
-use sqlx::postgres::PgPoolOptions;
-use std::time::Duration;
+use sqlx::{PgPool, postgres::PgPoolOptions};
+use std::{sync::Arc, time::Duration};
 use tower_http::cors::CorsLayer;
 
-use crate::config::Config;
+use service::HoldsService;
+
+use crate::{config::Config, service::HoldRepository, store::PgHolds};
+
+pub struct AppState {
+    pub holds: HoldsService,
+    // pub feed: Arc<events::SeatFeed>
+}
 
 #[tokio::main]
 async fn main() {
@@ -55,12 +64,14 @@ async fn main() {
         Err(e) => tracing::warn!("cannot read the version of the database: {e}"),
     }
 
-    let app = create_router(cfg.cors_origins.clone());
+    let app_state = create_app_state(&cfg, pool);
+
+    let app = create_router(app_state, cfg.cors_origins.clone());
 
     listen(app, cfg).await;
 }
 
-fn create_router(cors_origins: Vec<HeaderValue>) -> Router {
+fn create_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(cors_origins)
         .allow_methods([Method::GET, Method::POST])
@@ -73,6 +84,7 @@ fn create_router(cors_origins: Vec<HeaderValue>) -> Router {
         .fallback(error::not_found_route)
         .method_not_allowed_fallback(error::wrong_method)
         .layer(cors)
+        .with_state(state)
 }
 
 async fn listen(app: Router, cfg: Config) {
@@ -83,4 +95,17 @@ async fn listen(app: Router, cfg: Config) {
 
     tracing::info!("listening on http://{addr}");
     axum::serve(listener, app).await.expect("server failed");
+}
+
+fn create_app_state(cfg: &config::Config, pool: PgPool) -> Arc<AppState> {
+    let holds: Arc<dyn HoldRepository> = Arc::new(PgHolds::new(pool));
+
+    Arc::new(AppState {
+        holds: HoldsService::new(
+            holds,
+            Arc::new(service::SystemClock),
+            cfg.hold_ttl_seconds,
+            cfg.max_holds_per_customer,
+        ),
+    })
 }
