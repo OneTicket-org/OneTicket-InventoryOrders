@@ -8,7 +8,7 @@ use sqlx::{
 };
 
 use crate::{
-    domain::{HoldRecord, HoldState, SeatStatus},
+    domain::{HoldRecord, HoldState, NewHold, SeatStatus},
     service::holds::{HoldRepository, HoldTransaction, StoreError},
 };
 
@@ -124,30 +124,33 @@ impl HoldTransaction for PgTransaction {
         Ok(result.rows_affected() == 1)
     }
 
-    async fn next_id(&mut self) -> Result<i64, StoreError> {
-        let id = sqlx::query_scalar("SELECT nextval(pg_get_serial_sequence('holds', 'id'))")
-            .fetch_one(&mut *self.tx)
-            .await?;
-        Ok(id)
-    }
-
-    async fn save(&mut self, hold: &HoldRecord) -> Result<(), StoreError> {
-        sqlx::query(
-            "INSERT INTO holds (id, event_id, seat, state, expires_at, created_at, customer_email)
-             OVERRIDING SYSTEM VALUE
-             VALUES ($1, $2, $3, $4, $5, NOW(), $6)
-             ON CONFLICT (id) DO UPDATE SET
-                 state = EXCLUDED.state,
-                 expires_at = EXCLUDED.expires_at,
-                 customer_email = EXCLUDED.customer_email,
-                 version = holds.version + 1",
+    async fn save(&mut self, hold: &NewHold) -> Result<i64, StoreError> {
+        let id = sqlx::query_scalar::<_, i64>(
+            "INSERT INTO holds (event_id, seat, state, expires_at, created_at, customer_email)
+             VALUES ($1, $2, $3, $4, NOW(), $5)
+             RETURNING id",
         )
-        .bind(hold.hold_id)
         .bind(hold.event_id)
         .bind(&hold.seat)
         .bind(hold.state.as_str())
         .bind(hold.expires_at)
         .bind(&hold.customer_email)
+        .fetch_one(&mut *self.tx)
+        .await?;
+
+        Ok(id)
+    }
+
+    async fn update(&mut self, hold: &HoldRecord) -> Result<(), StoreError> {
+        sqlx::query(
+            "UPDATE holds
+             SET state = $1, expires_at = $2, customer_email = $3, version = version + 1
+             WHERE id = $4",
+        )
+        .bind(hold.state.as_str())
+        .bind(hold.expires_at)
+        .bind(&hold.customer_email)
+        .bind(hold.hold_id)
         .execute(&mut *self.tx)
         .await?;
 

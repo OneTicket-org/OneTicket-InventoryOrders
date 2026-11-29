@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 
 use crate::{
-    domain::{Email, HoldRecord, HoldState, SeatId, SeatStatus},
+    domain::{Email, HoldRecord, HoldState, NewHold, SeatId, SeatStatus},
     error::HoldError,
 };
 
@@ -39,6 +39,7 @@ impl HoldsService {
         let now = self.clock.now();
         let expires_at = now + Duration::seconds(self.hold_ttl_seconds);
 
+        let mut tx = self.holds.begin().await?;
         if let Some(customer) = customer {
             let active_holds = self.holds.list_active_holds().await?;
             let count = active_holds
@@ -54,8 +55,6 @@ impl HoldsService {
             }
         }
 
-        let mut tx = self.holds.begin().await?;
-
         let seat_reserved = tx
             .change_seat_status(event_id, seat.as_str(), SeatStatus::Free, SeatStatus::Held)
             .await?;
@@ -63,7 +62,15 @@ impl HoldsService {
             return Err(HoldError::SeatNotFree);
         }
 
-        let hold_id = tx.next_id().await?;
+        let new_hold = NewHold {
+            event_id,
+            seat: seat.as_str().to_string(),
+            expires_at,
+            state: HoldState::Active,
+            customer_email: customer.map(|c| c.as_str().to_string()),
+        };
+
+        let hold_id = tx.save(&new_hold).await?;
         let hold = HoldRecord {
             hold_id,
             event_id,
@@ -72,8 +79,6 @@ impl HoldsService {
             state: HoldState::Active,
             customer_email: customer.map(|c| c.as_str().to_string()),
         };
-
-        tx.save(&hold).await?;
         tx.commit().await?;
 
         Ok(hold)
@@ -96,7 +101,7 @@ impl HoldsService {
             let Ok(state) = hold.state.expire() else {
                 continue;
             };
-            tx.save(&HoldRecord {
+            tx.update(&HoldRecord {
                 state,
                 ..hold.clone()
             })
@@ -130,8 +135,8 @@ pub trait HoldTransaction: Send {
         to: SeatStatus,
     ) -> Result<bool, StoreError>;
 
-    async fn next_id(&mut self) -> Result<i64, StoreError>;
-    async fn save(&mut self, hold: &HoldRecord) -> Result<(), StoreError>;
+    async fn save(&mut self, hold: &NewHold) -> Result<i64, StoreError>;
+    async fn update(&mut self, hold: &HoldRecord) -> Result<(), StoreError>;
     async fn commit(self: Box<Self>) -> Result<(), StoreError>;
 }
 

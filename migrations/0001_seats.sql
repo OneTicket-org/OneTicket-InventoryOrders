@@ -5,10 +5,9 @@ CREATE TABLE seats (
     sector TEXT,
     status TEXT NOT NULL DEFAULT 'FREE' CHECK (status IN ('FREE', 'HELD', 'SOLD')),
     version BIGINT NOT NULL DEFAULT 0,
-    price_cents INTEGER NOT NULL DEFAULT 0 CHECK (price_cents >= 0),
+    amount NUMERIC(12,2) NOT NULL,
+    currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     
     UNIQUE (event_id, label)
 );
 
-INSERT INTO seats (event_id, label, status, price_cents)
-VALUES (1, 'E14', 'FREE', 5000);

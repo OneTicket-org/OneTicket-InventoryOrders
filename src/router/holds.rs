@@ -10,7 +10,6 @@ use validator::Validate;
 use crate::domain::{Email, HoldRecord, SeatId};
 use crate::error::{AppError, HoldError, ValidatedJson};
 use crate::router::AppState;
-// use crate::service::{HoldError, ReleaseError};
 
 #[derive(Deserialize, Validate)]
 #[serde(deny_unknown_fields)]
@@ -22,7 +21,7 @@ pub struct HoldRequest {
 
 /// The representation of a hold.
 #[derive(Serialize)]
-// #[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub struct HoldResponse {
     pub hold_id: i64,
     pub event_id: i64,

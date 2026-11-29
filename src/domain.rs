@@ -52,6 +52,16 @@ pub struct HoldRecord {
     pub customer_email: Option<String>,
 }
 
+/// Data for creating a new hold (without the database-generated ID)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewHold {
+    pub event_id: i64,
+    pub seat: String,
+    pub expires_at: DateTime<Utc>,
+    pub state: HoldState,
+    pub customer_email: Option<String>,
+}
+
 /// The states of a hold. A hold is placed Active; it can be released by the client, it
 /// expires when its time is over, and it is converted when it becomes part of an order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
