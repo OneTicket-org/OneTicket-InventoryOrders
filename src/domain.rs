@@ -15,6 +15,51 @@ pub enum SeatStatus {
     Sold,
 }
 
+impl SeatStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            SeatStatus::Free => "FREE",
+            SeatStatus::Held => "HELD",
+            SeatStatus::Sold => "SOLD",
+        }
+    }
+}
+
+impl TryFrom<&str> for SeatStatus {
+    type Error = String;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        match value {
+            "FREE" => Ok(SeatStatus::Free),
+            "HELD" => Ok(SeatStatus::Held),
+            "SOLD" => Ok(SeatStatus::Sold),
+            other => Err(format!("unknown seat status: {other}")),
+        }
+    }
+}
+
+/// A seat of the inventory of an event, as stored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SeatRecord {
+    pub id: i64,
+    pub event_id: i64,
+    pub label: String,
+    pub sector: String,
+    pub status: SeatStatus,
+    pub version: i64,
+    /// The decimal amount with exactly two fraction digits, as NUMERIC(12,2) prints it ([BIZ-23]).
+    pub amount: String,
+    pub currency: String,
+}
+
+/// One page of the seats of an event, by ascending seat id ([API-35]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SeatPage {
+    pub items: Vec<SeatRecord>,
+    pub next_cursor: Option<String>,
+    pub limit: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeatId(String);
 
