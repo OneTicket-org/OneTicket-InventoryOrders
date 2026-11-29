@@ -55,11 +55,6 @@ pub async fn create_hold(
             )
                 .into_response())
         }
-        Err(HoldError::UnknownEvent) => Err(AppError::NotFound(format!("no event with id {id}"))),
-        Err(HoldError::UnknownSeat) => Err(AppError::Invalid(format!(
-            "event {id} has no seat {}",
-            req.seat
-        ))),
         Err(HoldError::SeatNotFree) => Err(AppError::Conflict(format!(
             "seat {} of event {id} is not free",
             req.seat

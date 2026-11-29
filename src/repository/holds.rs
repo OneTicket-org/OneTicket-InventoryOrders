@@ -114,10 +114,10 @@ impl HoldTransaction for PgTransaction {
              SET status = $1, version = version + 1
              WHERE event_id = $2 AND label = $3 AND status = $4",
         )
-        .bind(text_of(to))
+        .bind(to.as_str())
         .bind(event_id)
         .bind(label)
-        .bind(text_of(from))
+        .bind(from.as_str())
         .execute(&mut *self.tx)
         .await?;
 
@@ -159,13 +159,5 @@ impl HoldTransaction for PgTransaction {
 
     async fn commit(self: Box<Self>) -> Result<(), StoreError> {
         Ok(self.tx.commit().await?)
-    }
-}
-
-fn text_of(status: SeatStatus) -> &'static str {
-    match status {
-        SeatStatus::Free => "FREE",
-        SeatStatus::Held => "HELD",
-        SeatStatus::Sold => "SOLD",
     }
 }
