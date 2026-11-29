@@ -7,9 +7,9 @@ use axum::response::{IntoResponse, Json, Response};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
-use crate::AppState;
 use crate::domain::{Email, HoldRecord, SeatId};
 use crate::error::{AppError, HoldError, ValidatedJson};
+use crate::router::AppState;
 // use crate::service::{HoldError, ReleaseError};
 
 #[derive(Deserialize, Validate)]

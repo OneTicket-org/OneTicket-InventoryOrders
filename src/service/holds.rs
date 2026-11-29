@@ -78,15 +78,45 @@ impl HoldsService {
 
         Ok(hold)
     }
+
+    pub async fn expire_due(&self) -> Result<usize, StoreError> {
+        let now = self.clock.now();
+        let due: Vec<HoldRecord> = self
+            .holds
+            .list_active_holds()
+            .await?
+            .into_iter()
+            .filter(|h| h.expires_at <= now)
+            .collect();
+        if due.is_empty() {
+            return Ok(0);
+        }
+        let mut tx = self.holds.begin().await?;
+        for hold in &due {
+            let Ok(state) = hold.state.expire() else {
+                continue;
+            };
+            tx.save(&HoldRecord {
+                state,
+                ..hold.clone()
+            })
+            .await?;
+            tx.change_seat_status(
+                hold.event_id,
+                &hold.seat,
+                SeatStatus::Held,
+                SeatStatus::Free,
+            )
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(due.len())
+    }
 }
 
 #[async_trait]
 pub trait HoldRepository: Send + Sync {
     async fn begin(&self) -> Result<Box<dyn HoldTransaction>, StoreError>;
-    // One hold, or `None` if the id does not exist.
-    // async fn find(&self, hold_id: i64) -> Result<Option<HoldRecord>, StoreError>;
-
-    // The holds whose state is Active.
     async fn list_active_holds(&self) -> Result<Vec<HoldRecord>, StoreError>;
 }
 
@@ -100,13 +130,8 @@ pub trait HoldTransaction: Send {
         to: SeatStatus,
     ) -> Result<bool, StoreError>;
 
-    // The id of a new hold.
     async fn next_id(&mut self) -> Result<i64, StoreError>;
-
-    // Stores a hold, replacing the one that has the same id, if any.
     async fn save(&mut self, hold: &HoldRecord) -> Result<(), StoreError>;
-
-    // Ends the transaction, and keeps its changes.
     async fn commit(self: Box<Self>) -> Result<(), StoreError>;
 }
 

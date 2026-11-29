@@ -9,7 +9,7 @@ use sqlx::{
 
 use crate::{
     domain::{HoldRecord, HoldState, SeatStatus},
-    service::{HoldRepository, HoldTransaction, StoreError},
+    service::holds::{HoldRepository, HoldTransaction, StoreError},
 };
 
 pub fn migrator() -> Migrator {

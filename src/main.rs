@@ -1,27 +1,18 @@
 mod config;
 mod domain;
 mod error;
-mod holds;
+mod repository;
+mod router;
 mod service;
-mod store;
 
-use axum::{
-    Router,
-    http::{HeaderValue, Method, header},
-    routing::post,
-};
+use axum::Router;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{sync::Arc, time::Duration};
-use tower_http::cors::CorsLayer;
 
-use service::HoldsService;
-
-use crate::{config::Config, service::HoldRepository, store::PgHolds};
-
-pub struct AppState {
-    pub holds: HoldsService,
-    // pub feed: Arc<events::SeatFeed>
-}
+use config::Config;
+use repository::holds as store;
+use router::{AppState, create_router};
+use service::holds::{HoldRepository, HoldsService, SystemClock};
 
 #[tokio::main]
 async fn main() {
@@ -32,7 +23,7 @@ async fn main() {
         )
         .init();
 
-    let cfg = match config::Config::from_env() {
+    let cfg = match Config::from_env() {
         Ok(cfg) => cfg,
         Err(msg) => {
             eprintln!("configuration error: {msg}");
@@ -66,25 +57,22 @@ async fn main() {
 
     let app_state = create_app_state(&cfg, pool);
 
+    let sweeper = app_state.clone();
+    tokio::spawn(async move {
+        let mut every = tokio::time::interval(Duration::from_secs(5));
+        loop {
+            every.tick().await;
+            match sweeper.holds.expire_due().await {
+                Ok(0) => {}
+                Ok(expired) => tracing::info!("expired {expired} holds"),
+                // The database is not reachable, or it has no table holds yet: try again later.
+                Err(e) => tracing::warn!("could not expire the holds: {e:?}"),
+            }
+        }
+    });
+
     let app = create_router(app_state, cfg.cors_origins.clone());
-
     listen(app, cfg).await;
-}
-
-fn create_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(cors_origins)
-        .allow_methods([Method::GET, Method::POST])
-        .allow_headers([header::CONTENT_TYPE])
-        .expose_headers([header::LOCATION, header::ETAG])
-        .allow_credentials(true);
-
-    Router::new()
-        .route("/api/v1/events/{id}/holds", post(holds::create_hold))
-        .fallback(error::not_found_route)
-        .method_not_allowed_fallback(error::wrong_method)
-        .layer(cors)
-        .with_state(state)
 }
 
 async fn listen(app: Router, cfg: Config) {
@@ -97,15 +85,14 @@ async fn listen(app: Router, cfg: Config) {
     axum::serve(listener, app).await.expect("server failed");
 }
 
-fn create_app_state(cfg: &config::Config, pool: PgPool) -> Arc<AppState> {
-    let holds: Arc<dyn HoldRepository> = Arc::new(PgHolds::new(pool));
-
-    Arc::new(AppState {
-        holds: HoldsService::new(
-            holds,
-            Arc::new(service::SystemClock),
-            cfg.hold_ttl_seconds,
-            cfg.max_holds_per_customer,
-        ),
-    })
+fn create_app_state(cfg: &Config, pool: PgPool) -> Arc<AppState> {
+    let holds_repo: Arc<dyn HoldRepository> = Arc::new(store::PgHolds::new(pool));
+    let clock = Arc::new(SystemClock);
+    let holds = HoldsService::new(
+        holds_repo,
+        clock,
+        cfg.hold_ttl_seconds,
+        cfg.max_holds_per_customer,
+    );
+    Arc::new(AppState { holds })
 }

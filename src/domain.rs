@@ -1,6 +1,12 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct IllegalTransition {
+    pub from: HoldState,
+    pub attempted: &'static str,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum SeatStatus {
@@ -63,6 +69,18 @@ impl HoldState {
             HoldState::Released => "RELEASED",
             HoldState::Expired => "EXPIRED",
             HoldState::Converted => "CONVERTED",
+        }
+    }
+
+    pub fn expire(self) -> Result<HoldState, IllegalTransition> {
+        match self {
+            HoldState::Active => Ok(HoldState::Expired),
+            HoldState::Released | HoldState::Expired | HoldState::Converted => {
+                Err(IllegalTransition {
+                    from: self,
+                    attempted: "expire",
+                })
+            }
         }
     }
 }
