@@ -2,7 +2,7 @@
 //! problem document here, and nowhere else.
 
 use axum::Json;
-use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
+use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{FromRequest, Request};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -186,4 +186,10 @@ pub enum HoldError {
     SeatNotFree,
     TooManyHolds(usize),
     Store(StoreError),
+}
+
+impl From<StoreError> for HoldError {
+    fn from(e: StoreError) -> Self {
+        HoldError::Store(e)
+    }
 }

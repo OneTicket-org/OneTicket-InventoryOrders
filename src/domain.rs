@@ -43,8 +43,7 @@ pub struct HoldRecord {
     pub seat: String,
     pub expires_at: DateTime<Utc>,
     pub state: HoldState,
-    /// The e-mail of the customer, in lower case, or `None` for a hold without a customer.
-    pub customer: Option<String>,
+    pub customer_email: Option<String>,
 }
 
 /// The states of a hold. A hold is placed Active; it can be released by the client, it
@@ -55,6 +54,31 @@ pub enum HoldState {
     Released,
     Expired,
     Converted,
+}
+
+impl HoldState {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            HoldState::Active => "ACTIVE",
+            HoldState::Released => "RELEASED",
+            HoldState::Expired => "EXPIRED",
+            HoldState::Converted => "CONVERTED",
+        }
+    }
+}
+
+impl TryFrom<&str> for HoldState {
+    type Error = String;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        match value {
+            "ACTIVE" => Ok(HoldState::Active),
+            "RELEASED" => Ok(HoldState::Released),
+            "EXPIRED" => Ok(HoldState::Expired),
+            "CONVERTED" => Ok(HoldState::Converted),
+            other => Err(format!("unknown hold state: {other}")),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

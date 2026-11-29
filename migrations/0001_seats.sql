@@ -9,3 +9,6 @@ CREATE TABLE seats (
     
     UNIQUE (event_id, label)
 );
+
+INSERT INTO seats (event_id, label, status, price_cents)
+VALUES (1, 'E14', 'FREE', 5000);
