@@ -109,8 +109,8 @@ mod tests {
     use super::*;
     use crate::domain::holds::HoldRecord;
     use crate::router::create_router;
-    use crate::service::holds::{Clock, HoldRepository, HoldTransaction, HoldsService, StoreError};
-    use crate::service::seats::{SeatRepository, SeatsService};
+    use crate::service::holds_service::{Clock, HoldRepository, HoldTransaction, HoldsService, StoreError};
+    use crate::service::seats_service::{SeatRepository, SeatsService};
 
     struct NoHolds;
 

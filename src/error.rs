@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use serde_json::json;
 use validator::{Validate, ValidationErrors};
 
-use crate::service::holds::StoreError;
+use crate::service::holds_service::StoreError;
 
 #[derive(Serialize)]
 pub struct FieldError {

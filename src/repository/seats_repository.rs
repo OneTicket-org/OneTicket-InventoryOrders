@@ -4,7 +4,7 @@ use sqlx::{PgPool, prelude::FromRow};
 
 use crate::{
     domain::seats::{SeatRecord, SeatStatus},
-    service::{holds::StoreError, seats::SeatRepository},
+    service::{holds_service::StoreError, seats_service::SeatRepository},
 };
 
 pub struct PgSeats {

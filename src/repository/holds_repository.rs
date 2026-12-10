@@ -12,7 +12,7 @@ use crate::{
         holds::{HoldRecord, HoldState, NewHold},
         seats::SeatStatus,
     },
-    service::holds::{HoldRepository, HoldTransaction, StoreError},
+    service::holds_service::{HoldRepository, HoldTransaction, StoreError},
 };
 
 pub fn migrator() -> Migrator {

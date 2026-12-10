@@ -10,11 +10,11 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{sync::Arc, time::Duration};
 
 use config::Config;
-use repository::holds as store;
-use repository::seats::PgSeats;
+use repository::holds_repository as store;
+use repository::seats_repository::PgSeats;
 use router::{AppState, create_router};
-use service::holds::{HoldRepository, HoldsService, SystemClock};
-use service::seats::{SeatRepository, SeatsService};
+use service::holds_service::{HoldRepository, HoldsService, SystemClock};
+use service::seats_service::{SeatRepository, SeatsService};
 
 #[tokio::main]
 async fn main() {

@@ -7,7 +7,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use crate::{
     domain::seats::{SeatPage, SeatRecord},
     error::SeatsError,
-    service::holds::StoreError,
+    service::holds_service::StoreError,
 };
 
 /// The largest page served, whatever the client asks ([API-37]).

@@ -1,2 +1,2 @@
-pub mod holds;
-pub mod seats;
+pub mod holds_repository;
+pub mod seats_repository;
