@@ -65,9 +65,7 @@ feature-depth = 1
 [advisories]
 db-path = "~/.cargo/advisory-dbs"
 db-urls = ["https://github.com/RustSec/advisory-db"]
-ignore = [
-    { id = "RUSTSEC-2026-0440", reason = "astral-tokio-tar is dev-only, via testcontainers; waiting on upstream" }
-]
+ignore = []
 
 
 # This section is considered when running `cargo deny check licenses`

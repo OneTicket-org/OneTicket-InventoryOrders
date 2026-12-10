@@ -18,10 +18,9 @@ dotenvy = "0.15"
 tokio-stream = { version = "0.1", features = ["sync"] }
 validator = { version = "0.21", features = ["derive"] }
 sqlx = { version = "0.9", default-features = false, features = [
-    "runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "time", "chrono", "rust_decimal",
+    "runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "time", "rust_decimal",
 ] }
 async-trait = "0.1"
-chrono = "0.4.45"
 rust_decimal = "1"
 base64 = "0.22"
 

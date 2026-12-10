@@ -1,11 +1,11 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use sqlx::{
     PgPool, Postgres, Transaction,
     migrate::{MigrateError, Migrator},
     postgres::PgDatabaseError,
     prelude::FromRow,
 };
+use time::OffsetDateTime;
 
 use crate::{
     domain::{
@@ -54,7 +54,7 @@ pub struct HoldRow {
     event_id: i64,
     seat: String,
     state: String,
-    expires_at: DateTime<Utc>,
+    expires_at: OffsetDateTime,
     customer_email: Option<String>,
 }
 

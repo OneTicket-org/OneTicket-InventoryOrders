@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct IllegalTransition {
@@ -11,7 +11,7 @@ pub struct HoldRecord {
     pub hold_id: i64,
     pub event_id: i64,
     pub seat: String,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: OffsetDateTime,
     pub state: HoldState,
     pub customer_email: Option<String>,
 }
@@ -21,7 +21,7 @@ pub struct HoldRecord {
 pub struct NewHold {
     pub event_id: i64,
     pub seat: String,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: OffsetDateTime,
     pub state: HoldState,
     pub customer_email: Option<String>,
 }

@@ -102,14 +102,16 @@ mod tests {
     use async_trait::async_trait;
     use axum::body::{Body, to_bytes};
     use axum::http::{HeaderValue, Request, StatusCode};
-    use chrono::{DateTime, Utc};
     use serde_json::{Value, json};
+    use time::OffsetDateTime;
     use tower::ServiceExt;
 
     use super::*;
     use crate::domain::holds::HoldRecord;
     use crate::router::create_router;
-    use crate::service::holds_service::{Clock, HoldRepository, HoldTransaction, HoldsService, StoreError};
+    use crate::service::holds_service::{
+        Clock, HoldRepository, HoldTransaction, HoldsService, StoreError,
+    };
     use crate::service::seats_service::{SeatRepository, SeatsService};
 
     struct NoHolds;
@@ -127,8 +129,8 @@ mod tests {
     struct FixedClock;
 
     impl Clock for FixedClock {
-        fn now(&self) -> DateTime<Utc> {
-            DateTime::<Utc>::UNIX_EPOCH
+        fn now(&self) -> OffsetDateTime {
+            OffsetDateTime::UNIX_EPOCH
         }
     }
 

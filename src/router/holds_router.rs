@@ -5,6 +5,7 @@ use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Json, Response};
 use serde::{Deserialize, Serialize};
+use time::{OffsetDateTime, UtcOffset};
 use validator::Validate;
 
 use crate::domain::{customers::Email, holds::HoldRecord, seats::SeatId};
@@ -78,7 +79,21 @@ impl From<HoldRecord> for HoldResponse {
             hold_id: h.hold_id,
             event_id: h.event_id,
             seat: h.seat,
-            expires_at: h.expires_at.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+            expires_at: format_utc_seconds(h.expires_at),
         }
     }
+}
+
+/// RFC 3339 in UTC, truncated to whole seconds (`YYYY-MM-DDTHH:MM:SSZ`).
+fn format_utc_seconds(t: OffsetDateTime) -> String {
+    let t = t.to_offset(UtcOffset::UTC);
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute(),
+        t.second()
+    )
 }
