@@ -29,6 +29,8 @@ pub enum AppError {
     EventNotFound(i64),
     /// The request is valid, but the state of the resource does not allow it.
     Conflict(String),
+    /// The request is well formed, but a value cannot be processed.
+    Invalid(String),
     InvalidFields(Vec<FieldError>),
     /// Any other status, for example 405 or 415: the problem type stays `about:blank`.
     Other(StatusCode, String),
@@ -100,6 +102,11 @@ impl IntoResponse for AppError {
             ),
             AppError::NotFound(d) => (StatusCode::NOT_FOUND, Some(("not-found", "Not found")), d),
             AppError::Conflict(d) => (StatusCode::CONFLICT, Some(("conflict", "Conflict")), d),
+            AppError::Invalid(d) => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Some(("validation", "Validation failed")),
+                d,
+            ),
             AppError::Other(status, d) => (status, None, d),
             AppError::InvalidFields(_) | AppError::EventNotFound(_) => {
                 unreachable!("answered above")
@@ -200,6 +207,11 @@ pub async fn wrong_method() -> AppError {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum HoldError {
+    // Placeholders: the hold service does not detect unknown events/seats yet.
+    #[allow(dead_code)]
+    UnknownEvent,
+    #[allow(dead_code)]
+    UnknownSeat,
     SeatNotFree,
     TooManyHolds(usize),
     Store(StoreError),
