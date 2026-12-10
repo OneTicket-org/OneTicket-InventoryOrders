@@ -6,7 +6,7 @@ use axum::http::header;
 use axum::response::{IntoResponse, Json, Response};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::{SeatPage, SeatRecord, SeatStatus};
+use crate::domain::seats::{SeatPage, SeatRecord, SeatStatus};
 use crate::error::{AppError, SeatsError};
 use crate::router::AppState;
 
@@ -113,7 +113,7 @@ mod tests {
     use tower::ServiceExt;
 
     use super::*;
-    use crate::domain::HoldRecord;
+    use crate::domain::holds::HoldRecord;
     use crate::router::create_router;
     use crate::service::holds::{Clock, HoldRepository, HoldTransaction, HoldsService, StoreError};
     use crate::service::seats::{SeatRepository, SeatsService};

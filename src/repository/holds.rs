@@ -8,7 +8,10 @@ use sqlx::{
 };
 
 use crate::{
-    domain::{HoldRecord, HoldState, NewHold, SeatStatus},
+    domain::{
+        holds::{HoldRecord, HoldState, NewHold},
+        seats::SeatStatus,
+    },
     service::holds::{HoldRepository, HoldTransaction, StoreError},
 };
 

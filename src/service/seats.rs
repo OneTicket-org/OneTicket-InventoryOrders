@@ -5,7 +5,7 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 use crate::{
-    domain::{SeatPage, SeatRecord},
+    domain::seats::{SeatPage, SeatRecord},
     error::SeatsError,
     service::holds::StoreError,
 };
@@ -97,7 +97,7 @@ pub trait SeatRepository: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::SeatStatus;
+    use crate::domain::seats::SeatStatus;
 
     struct FakeSeats {
         seats: Vec<SeatRecord>,

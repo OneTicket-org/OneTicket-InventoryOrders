@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use sqlx::{PgPool, prelude::FromRow};
 
 use crate::{
-    domain::{SeatRecord, SeatStatus},
+    domain::seats::{SeatRecord, SeatStatus},
     service::{holds::StoreError, seats::SeatRepository},
 };
 

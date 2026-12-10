@@ -4,7 +4,11 @@ use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 
 use crate::{
-    domain::{Email, HoldRecord, HoldState, NewHold, SeatId, SeatStatus},
+    domain::{
+        customers::Email,
+        holds::{HoldRecord, HoldState, NewHold},
+        seats::{SeatId, SeatStatus},
+    },
     error::HoldError,
 };
 
