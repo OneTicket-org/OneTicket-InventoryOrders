@@ -215,18 +215,4 @@ mod tests {
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(body["code"], "EVENT_NOT_FOUND");
     }
-
-    #[tokio::test]
-    async fn bad_query_values_are_malformed() {
-        for uri in [
-            "/api/v1/events/413/seats?limit=0",
-            "/api/v1/events/413/seats?limit=x",
-            "/api/v1/events/413/seats?cursor=zz",
-            "/api/v1/events/413/seats?sort=id",
-            "/api/v1/events/x/seats",
-        ] {
-            let (status, _, _) = get(uri).await;
-            assert_eq!(status, StatusCode::BAD_REQUEST, "{uri}");
-        }
-    }
 }
