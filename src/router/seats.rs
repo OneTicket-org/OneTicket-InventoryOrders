@@ -6,6 +6,7 @@ use axum::http::header;
 use axum::response::{IntoResponse, Json, Response};
 use serde::{Deserialize, Serialize};
 
+use crate::domain::money::Money;
 use crate::domain::seats::{SeatPage, SeatRecord, SeatStatus};
 use crate::error::{AppError, SeatsError};
 use crate::router::AppState;
@@ -37,13 +38,6 @@ pub struct SeatResponse {
     pub price: Money,
     /// The row version as a strong ETag ([API-29]).
     pub etag: String,
-}
-
-/// Money is a string amount with its ISO 4217 currency ([BIZ-24]).
-#[derive(Serialize)]
-pub struct Money {
-    pub amount: String,
-    pub currency: String,
 }
 
 pub async fn list_seats(
@@ -95,8 +89,7 @@ impl From<SeatRecord> for SeatResponse {
             sector: s.sector,
             state: s.status,
             price: Money {
-                // Two fraction digits, whatever the scale of the value ([BIZ-23]).
-                amount: format!("{:.2}", s.amount),
+                amount: s.amount,
                 currency: s.currency,
             },
             etag: format!("\"v{}\"", s.version),
