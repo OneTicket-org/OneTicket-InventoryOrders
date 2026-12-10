@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use rust_decimal::Decimal;
 use sqlx::{PgPool, prelude::FromRow};
 
 use crate::{
@@ -24,7 +25,7 @@ struct SeatRow {
     sector: String,
     status: String,
     version: i64,
-    amount: String,
+    amount: Decimal,
     currency: String,
 }
 
@@ -36,11 +37,10 @@ impl SeatRepository for PgSeats {
         after: Option<i64>,
         limit: i64,
     ) -> Result<Vec<SeatRecord>, StoreError> {
-        // Keyset pagination on the primary key ([API-35]). `amount::text` keeps the scale of
-        // NUMERIC(12,2), so the amount always has two fraction digits ([BIZ-23]).
+        // Keyset pagination on the primary key ([API-35]).
         let rows = sqlx::query_as::<_, SeatRow>(
             "SELECT id, event_id, label, coalesce(sector, '') AS sector, status, version,
-                    amount::text AS amount, currency
+                    amount, currency
              FROM seats
              WHERE event_id = $1 AND id > $2
              ORDER BY id

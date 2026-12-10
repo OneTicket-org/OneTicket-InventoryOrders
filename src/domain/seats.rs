@@ -1,3 +1,4 @@
+use rust_decimal::Decimal;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -40,8 +41,8 @@ pub struct SeatRecord {
     pub sector: String,
     pub status: SeatStatus,
     pub version: i64,
-    /// The decimal amount with exactly two fraction digits, as NUMERIC(12,2) prints it ([BIZ-23]).
-    pub amount: String,
+    /// The price, as NUMERIC(12,2) stores it ([BIZ-23]).
+    pub amount: Decimal,
     pub currency: String,
 }
 

@@ -113,7 +113,7 @@ mod tests {
                     sector: "Stalls".to_string(),
                     status: SeatStatus::Free,
                     version: 0,
-                    amount: "45.10".to_string(),
+                    amount: rust_decimal::Decimal::new(4510, 2),
                     currency: "EUR".to_string(),
                 })
                 .collect();

@@ -95,7 +95,8 @@ impl From<SeatRecord> for SeatResponse {
             sector: s.sector,
             state: s.status,
             price: Money {
-                amount: s.amount,
+                // Two fraction digits, whatever the scale of the value ([BIZ-23]).
+                amount: format!("{:.2}", s.amount),
                 currency: s.currency,
             },
             etag: format!("\"v{}\"", s.version),
@@ -158,7 +159,7 @@ mod tests {
                 sector: "Stalls".to_string(),
                 status: SeatStatus::Held,
                 version: 7,
-                amount: "45.10".to_string(),
+                amount: rust_decimal::Decimal::new(4510, 2),
                 currency: "EUR".to_string(),
             }])
         }
