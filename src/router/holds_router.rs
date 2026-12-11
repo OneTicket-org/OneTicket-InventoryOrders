@@ -85,15 +85,15 @@ impl From<HoldRecord> for HoldResponse {
 }
 
 /// RFC 3339 in UTC, truncated to whole seconds (`YYYY-MM-DDTHH:MM:SSZ`).
-fn format_utc_seconds(t: OffsetDateTime) -> String {
-    let t = t.to_offset(UtcOffset::UTC);
+fn format_utc_seconds(time: OffsetDateTime) -> String {
+    let time_offset = time.to_offset(UtcOffset::UTC);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
-        t.year(),
-        u8::from(t.month()),
-        t.day(),
-        t.hour(),
-        t.minute(),
-        t.second()
+        time_offset.year(),
+        u8::from(time_offset.month()),
+        time_offset.day(),
+        time_offset.hour(),
+        time_offset.minute(),
+        time_offset.second()
     )
 }

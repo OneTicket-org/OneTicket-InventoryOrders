@@ -29,7 +29,6 @@ pub fn create_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Ro
 
     Router::new()
         .route("/api/v1/events/{id}/holds", post(holds_router::create_hold))
-        // Public seat map ([ADR-0002]): no token required.
         .route("/api/v1/events/{id}/seats", get(seats_router::list_seats))
         .fallback(error::not_found_route)
         .method_not_allowed_fallback(error::wrong_method)
