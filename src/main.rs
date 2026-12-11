@@ -10,9 +10,11 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{sync::Arc, time::Duration};
 
 use config::Config;
-use repository::holds as store;
+use repository::holds_repository as store;
+use repository::seats_repository::PgSeats;
 use router::{AppState, create_router};
-use service::holds::{HoldRepository, HoldsService, SystemClock};
+use service::holds_service::{HoldRepository, HoldsService, SystemClock};
+use service::seats_service::{SeatRepository, SeatsService};
 
 #[tokio::main]
 async fn main() {
@@ -77,16 +79,24 @@ async fn main() {
 
 async fn listen(app: Router, cfg: Config) {
     let addr = std::net::SocketAddr::from(([0, 0, 0, 0], cfg.port));
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .expect("bind failed");
+    let listener = match tokio::net::TcpListener::bind(addr).await {
+        Ok(listener) => listener,
+        Err(e) => {
+            eprintln!("cannot listen on {addr}: {e}");
+            std::process::exit(1);
+        }
+    };
 
     tracing::info!("listening on http://{addr}");
-    axum::serve(listener, app).await.expect("server failed");
+    if let Err(e) = axum::serve(listener, app).await {
+        eprintln!("the server stopped: {e}");
+        std::process::exit(1);
+    }
 }
 
 fn create_app_state(cfg: &Config, pool: PgPool) -> Arc<AppState> {
-    let holds_repo: Arc<dyn HoldRepository> = Arc::new(store::PgHolds::new(pool));
+    let holds_repo: Arc<dyn HoldRepository> = Arc::new(store::PgHolds::new(pool.clone()));
+    let seats_repo: Arc<dyn SeatRepository> = Arc::new(PgSeats::new(pool));
     let clock = Arc::new(SystemClock);
     let holds = HoldsService::new(
         holds_repo,
@@ -94,5 +104,6 @@ fn create_app_state(cfg: &Config, pool: PgPool) -> Arc<AppState> {
         cfg.hold_ttl_seconds,
         cfg.max_holds_per_customer,
     );
-    Arc::new(AppState { holds })
+    let seats = SeatsService::new(seats_repo, cfg.page_size);
+    Arc::new(AppState { holds, seats })
 }
