@@ -2,7 +2,7 @@
 //! problem document here, and nowhere else.
 
 use axum::Json;
-use axum::extract::rejection::{JsonRejection, PathRejection};
+use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{FromRequest, Request};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use serde_json::json;
 use validator::{Validate, ValidationErrors};
 
-use crate::service::holds::StoreError;
+use crate::service::holds_service::StoreError;
 
 #[derive(Serialize)]
 pub struct FieldError {
@@ -25,6 +25,8 @@ pub enum AppError {
     Malformed(String),
     /// The URL names nothing.
     NotFound(String),
+    /// The event has no seat inventory in this service: 404 with the code `EVENT_NOT_FOUND`.
+    EventNotFound(i64),
     /// The request is valid, but the state of the resource does not allow it.
     Conflict(String),
     /// The request is well formed, but a value cannot be processed.
@@ -76,6 +78,22 @@ impl IntoResponse for AppError {
             )
                 .into_response();
         }
+        if let AppError::EventNotFound(id) = self {
+            // [API-04] a stable `code` that clients can match on, as the contract publishes it.
+            let body = json!({
+                "type": "https://tickets.example.com/problems/event-not-found",
+                "title": "Event not found",
+                "status": 404,
+                "detail": format!("Event {id} does not exist."),
+                "code": "EVENT_NOT_FOUND",
+            });
+            return (
+                StatusCode::NOT_FOUND,
+                [(header::CONTENT_TYPE, "application/problem+json")],
+                body.to_string(),
+            )
+                .into_response();
+        }
         let (status, slug, detail) = match self {
             AppError::Malformed(d) => (
                 StatusCode::BAD_REQUEST,
@@ -90,7 +108,9 @@ impl IntoResponse for AppError {
                 d,
             ),
             AppError::Other(status, d) => (status, None, d),
-            AppError::InvalidFields(_) => unreachable!("answered above"),
+            AppError::InvalidFields(_) | AppError::EventNotFound(_) => {
+                unreachable!("answered above")
+            }
         };
         let body = match slug {
             Some((slug, title)) => json!({
@@ -116,6 +136,12 @@ impl IntoResponse for AppError {
 
 impl From<PathRejection> for AppError {
     fn from(rejection: PathRejection) -> AppError {
+        AppError::Malformed(rejection.body_text())
+    }
+}
+
+impl From<QueryRejection> for AppError {
+    fn from(rejection: QueryRejection) -> AppError {
         AppError::Malformed(rejection.body_text())
     }
 }
@@ -181,7 +207,10 @@ pub async fn wrong_method() -> AppError {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum HoldError {
+    // Placeholders: the hold service does not detect unknown events/seats yet.
+    #[allow(dead_code)]
     UnknownEvent,
+    #[allow(dead_code)]
     UnknownSeat,
     SeatNotFree,
     TooManyHolds(usize),
@@ -191,5 +220,22 @@ pub enum HoldError {
 impl From<StoreError> for HoldError {
     fn from(e: StoreError) -> Self {
         HoldError::Store(e)
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum SeatsError {
+    /// The event has no seats in this inventory.
+    UnknownEvent,
+    /// `limit` is below 1.
+    BadLimit,
+    /// The cursor was not issued by this service.
+    BadCursor,
+    Store(StoreError),
+}
+
+impl From<StoreError> for SeatsError {
+    fn from(e: StoreError) -> Self {
+        SeatsError::Store(e)
     }
 }

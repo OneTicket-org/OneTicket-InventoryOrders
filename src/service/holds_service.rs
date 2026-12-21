@@ -1,10 +1,14 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use time::{Duration, OffsetDateTime};
 
 use crate::{
-    domain::{Email, HoldRecord, HoldState, NewHold, SeatId, SeatStatus},
+    domain::{
+        customers::Email,
+        holds::{HoldRecord, HoldState, NewHold},
+        seats::{SeatId, SeatStatus},
+    },
     error::HoldError,
 };
 
@@ -146,14 +150,14 @@ pub enum StoreError {
 }
 
 pub trait Clock: Send + Sync {
-    fn now(&self) -> DateTime<Utc>;
+    fn now(&self) -> OffsetDateTime;
 }
 
 /// The clock of the running service.
 pub struct SystemClock;
 
 impl Clock for SystemClock {
-    fn now(&self) -> DateTime<Utc> {
-        Utc::now()
+    fn now(&self) -> OffsetDateTime {
+        OffsetDateTime::now_utc()
     }
 }
